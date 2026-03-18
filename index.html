@@ -1961,36 +1961,47 @@
       let wishlistIds = [];
 
       function updateCartCount() {
-        fetch("backend/get_cart.php")
-          .then((res) => res.json())
-          .then((data) => {
-            let count = 0;
+  fetch("backend/get_cart.php")
+    .then((res) => res.json())
+    .then((data) => {
+      let count = 0;
 
-            if (Array.isArray(data) && data.length > 0) {
-              data.forEach((item) => {
-                count += parseInt(item.quantity) || 0;
-              });
+      // ✅ CASE 1: backend returns { total_items: X }
+      if (data && typeof data.total_items !== "undefined") {
+        count = parseInt(data.total_items) || 0;
 
-              // Sync local storage with DB cart
-              localStorage.setItem("cartCount", count);
-            } else {
-              // fallback when user not logged in
-              count = parseInt(localStorage.getItem("cartCount")) || 0;
-            }
-
-            const badge = document.getElementById("cartCount");
-            if (badge) {
-              badge.innerText = count;
-            }
-          })
-          .catch(() => {
-            const badge = document.getElementById("cartCount");
-            if (badge) {
-              badge.innerText =
-                parseInt(localStorage.getItem("cartCount")) || 0;
-            }
-          });
+        // sync localStorage
+        localStorage.setItem("cartCount", count);
       }
+
+      // ✅ CASE 2: backend returns array (fallback)
+      else if (Array.isArray(data)) {
+        data.forEach((item) => {
+          count += parseInt(item.quantity) || 0;
+        });
+
+        localStorage.setItem("cartCount", count);
+      }
+
+      // ❌ backend fail → use localStorage
+      else {
+        count = parseInt(localStorage.getItem("cartCount")) || 0;
+      }
+
+      const badge = document.getElementById("cartCount");
+      if (badge) {
+        badge.innerText = count;
+      }
+    })
+    .catch(() => {
+      // network fail → use local storage
+      const badge = document.getElementById("cartCount");
+      if (badge) {
+        badge.innerText =
+          parseInt(localStorage.getItem("cartCount")) || 0;
+      }
+    });
+}
 
       function attachCartEvents() {
         document.querySelectorAll(".qty-minus").forEach((btn) => {

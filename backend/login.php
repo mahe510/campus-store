@@ -2,7 +2,7 @@
 
 session_start();
 include "db.php";
-
+$_SESSION['user_id'] = $user['id'];
 $email = $_POST['email'];
 $password = $_POST['password'];
 $redirect = $_POST['redirect'] ?? "";
