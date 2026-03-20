@@ -1,6 +1,7 @@
 <?php
 
 session_start();
+
 include "../../backend/db.php";
 
 $email = $_POST['email'];
@@ -11,13 +12,17 @@ $result = mysqli_query($conn,$query);
 
 if(mysqli_num_rows($result) > 0){
 
-$_SESSION['admin'] = true;
+    $admin = mysqli_fetch_assoc($result);
 
-echo json_encode(["status"=>"success"]);
+    $_SESSION['admin_logged_in'] = true;
+    $_SESSION['admin_id'] = $admin['id'];
+    $_SESSION['admin_email'] = $admin['email'];
+
+    echo json_encode(["status"=>"success"]);
 
 }else{
 
-echo json_encode(["status"=>"error"]);
+    echo json_encode(["status"=>"error"]);
 
 }
 

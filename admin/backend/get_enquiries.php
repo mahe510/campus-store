@@ -1,5 +1,7 @@
 <?php
 
+
+
 include "../../backend/db.php";
 
 $query = "SELECT * FROM enquiries ORDER BY created_at DESC";

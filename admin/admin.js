@@ -1,8 +1,10 @@
+console.log("ADMIN JS LOADED")
+
 /* LOAD PRODUCTS */
 
 function loadProducts(){
 
-fetch("/campusstore/backend/get_products.php")
+fetch("/CampusStore/backend/get_products.php")
 
 .then(res => res.json())
 
@@ -19,7 +21,7 @@ html+=`
 <td>${p.id}</td>
 
 <td>
-<img src="/campusstore/public/${p.image}" width="50">
+<img src="/CampusStore/public/${p.image}" width="50">
 </td>
 
 <td>${p.name}</td>
@@ -60,7 +62,7 @@ function deleteProduct(id){
 
 if(!confirm("Delete this product?")) return
 
-fetch("/campusstore/admin/backend/delete_product.php",{
+fetch("/CampusStore/admin/backend/delete_product.php",{
 
 method:"POST",
 
@@ -90,7 +92,7 @@ function editProduct(id){
 let name=prompt("Enter new name")
 let price=prompt("Enter new price")
 
-fetch("/campusstore/admin/backend/edit_product.php",{
+fetch("/CampusStore/admin/backend/edit_product.php",{
 
 method:"POST",
 
@@ -123,7 +125,7 @@ let image=document.getElementById("image").value
 let category=document.getElementById("category").value
 let subcategory=document.getElementById("subcategory").value
 
-fetch("/campusstore/admin/backend/add_product.php",{
+fetch("/CampusStore/admin/backend/add_product.php",{
 
 method:"POST",
 
@@ -154,7 +156,7 @@ let salesChartInstance = null;
 
 function loadSalesChart(){
 
-fetch("/campusstore/backend/get_sales_daywise.php")
+fetch("/CampusStore/backend/get_sales_daywise.php")
 .then(res => res.json())
 .then(data => {
 
@@ -219,7 +221,7 @@ beginAtZero:true
 
 function loadCategoryChart(){
 
-fetch("/campusstore/backend/get_category_products.php")
+fetch("/CampusStore/backend/get_category_products.php")
 
 .then(res=>res.json())
 
@@ -269,7 +271,7 @@ position:"bottom"
 
 function loadOrders(){
 
-fetch("/campusstore/backend/get_orders.php")
+fetch("/CampusStore/backend/get_orders.php")
 
 .then(res=>res.json())
 
@@ -346,7 +348,7 @@ row.style.display="none"
 
 function updateStatus(id,status){
 
-fetch("/campusstore/backend/update_order_status.php",{
+fetch("/CampusStore/backend/update_order_status.php",{
 
 method:"POST",
 
@@ -370,7 +372,7 @@ alert("Status updated")
 
 function viewOrder(id){
 
-fetch(`/campusstore/backend/get_order_details.php?id=${id}`)
+fetch(`/CampusStore/backend/get_order_details.php?id=${id}`)
 
 .then(res=>res.json())
 
@@ -406,7 +408,7 @@ new bootstrap.Modal(document.getElementById("orderModal")).show()
 
 function loadCustomers(){
 
-fetch("/campusstore/admin/backend/get_customers.php")
+fetch("/CampusStore/admin/backend/get_customers.php")
 
 .then(res=>res.json())
 
@@ -557,18 +559,20 @@ html+=`
 <td>${e.name}</td>
 <td>${e.email}</td>
 <td>${e.message}</td>
-<td>${e.admin_reply ?? "-"}</td>
-<td>${e.status}</td>
+<td>${e.admin_reply ? e.admin_reply : "-"}
+<td>
+<span class="badge ${e.status === 'Pending' ? 'bg-warning' : 'bg-success'}">
+${e.status}
+</span>
+</td>
 
 <td>
 
-<button class="btn btn-success btn-sm"
-onclick="replyEnquiry(${e.id})">
+<button class="btn btn-success btn-sm reply-btn" data-id="${e.id}">
 Reply
 </button>
 
-<button class="btn btn-danger btn-sm"
-onclick="deleteEnquiry(${e.id})">
+<button class="btn btn-danger btn-sm delete-btn" data-id="${e.id}">
 Delete
 </button>
 
@@ -582,6 +586,156 @@ Delete
 
 document.getElementById("enquiryTable").innerHTML = html
 
+// attach events AFTER rendering
+
+document.querySelectorAll(".reply-btn").forEach(btn=>{
+btn.addEventListener("click", function(){
+    let id = this.getAttribute("data-id")
+    openReplyModal(id)
+})
+})
+
+document.querySelectorAll(".delete-btn").forEach(btn=>{
+btn.addEventListener("click", function(){
+    let id = this.getAttribute("data-id")
+    openDeleteModal(id)
+})
+})
+
 })
 
 }
+
+
+
+
+
+//delete enquiry
+function openDeleteModal(id){
+    document.getElementById("deleteId").value = id
+    new bootstrap.Modal(document.getElementById("deleteModal")).show()
+}
+
+
+//confirm delete
+
+function confirmDelete(){
+
+    console.log("DELETE CLICKED")
+
+let id = document.getElementById("deleteId").value
+
+fetch("/CampusStore/admin/backend/delete_enquiry.php",{
+method:"POST",
+headers:{
+"Content-Type":"application/x-www-form-urlencoded"
+},
+body:`id=${id}`
+})
+.then(res=>res.json())
+.then(data=>{
+
+if(data.status==="success"){
+
+// close modal
+bootstrap.Modal.getInstance(document.getElementById("deleteModal")).hide()
+
+// refresh table
+loadEnquiries()
+
+// show success message (reuse same box)
+let msg = document.getElementById("successMsg")
+if(msg){
+    msg.innerText = "Enquiry deleted successfully"
+    msg.classList.remove("d-none")
+
+    setTimeout(()=>{
+        msg.classList.add("d-none")
+    },2000)
+}
+
+}else{
+    alert("Delete failed")
+}
+
+})
+
+}
+
+
+//Modal Open Function
+
+function openReplyModal(id){
+
+let replyId = document.getElementById("replyId")
+let replyText = document.getElementById("replyText")
+
+// 🔴 check if modal exists
+if(!replyId || !replyText){
+    console.error("Modal not loaded")
+    return
+}
+
+replyId.value = id
+replyText.value = ""
+
+new bootstrap.Modal(document.getElementById("replyModal")).show()
+}
+
+
+
+
+// send reply
+
+function sendReply(){
+
+let id = document.getElementById("replyId").value
+let reply = document.getElementById("replyText").value
+
+if(!reply){
+    alert("Please enter reply")
+    return
+}
+
+let btn = document.querySelector("#replyModal .btn-primary")
+btn.disabled = true
+btn.innerText = "Sending..."
+
+fetch("/CampusStore/admin/backend/reply_enquiry.php",{
+method:"POST",
+headers:{
+"Content-Type":"application/x-www-form-urlencoded"
+},
+body:`id=${id}&reply=${encodeURIComponent(reply)}`
+})
+.then(res=>res.json())
+.then(data=>{
+
+if(data.status==="success"){
+
+// close modal
+bootstrap.Modal.getInstance(document.getElementById("replyModal")).hide()
+
+// refresh table
+loadEnquiries()
+
+// show success message safely
+let msg = document.getElementById("successMsg")
+if(msg){
+    msg.classList.remove("d-none")
+    setTimeout(()=>{
+        msg.classList.add("d-none")
+    },2000)
+}
+
+}else{
+    alert("Failed to send reply")
+}
+
+btn.disabled = false
+btn.innerText = "Send Reply"
+
+})
+
+}
+
